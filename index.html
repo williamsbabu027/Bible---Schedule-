@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Church Bible Reading Schedule</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+Telugu:wght@400;700&display=swap">
+<style>
+:root{--bg:#faf6ee;--card:#fff;--ink:#2b2418;--mute:#7a6e58;--acc:#8a5a14;--accbg:#f3e6cc;--line:#e6dcc6;--sun:#b3441f;--sunbg:#fbe9e1;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#1b1812;--card:#26221a;--ink:#f1e9d8;--mute:#a89c84;--acc:#e0b061;--accbg:#3a3220;--line:#3a3426;--sun:#f08a63;--sunbg:#3b2a22}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#1b1812;--card:#26221a;--ink:#f1e9d8;--mute:#a89c84;--acc:#e0b061;--accbg:#3a3220;--line:#3a3426;--sun:#f08a63;--sunbg:#3b2a22}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:'Noto Sans Telugu','Nirmala UI',Gautami,Georgia,serif;line-height:1.5}
+.wrap{max-width:680px;margin:0 auto;padding:20px 16px 48px}
+h1{font-size:1.5rem;margin:0 0 4px}
+.sub{color:var(--mute);font-size:.95rem;margin:0 0 16px}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+select,input,button{font:inherit;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink)}
+button{cursor:pointer}
+button.pri{background:var(--acc);color:var(--bg);border-color:var(--acc)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px;margin-bottom:16px}
+.card.sun{border-color:var(--sun);background:var(--sunbg)}
+.date{color:var(--mute);font-size:.95rem}
+.tag{display:inline-block;font-size:.75rem;padding:2px 8px;border-radius:99px;background:var(--accbg);color:var(--acc);margin-left:6px}
+.sun .tag{background:var(--sun);color:var(--bg)}
+.big{font-size:1.35rem;font-weight:bold;margin:8px 0}
+.big div{margin:2px 0}
+.chk{display:flex;align-items:center;gap:8px;margin-top:10px;color:var(--mute);font-size:.95rem}
+.chk input{width:20px;height:20px;padding:0}
+h2{font-size:1.1rem;margin:22px 0 8px}
+.nav{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+.nav b{font-size:1.05rem}
+.day{display:flex;gap:10px;align-items:flex-start;padding:10px 4px;border-bottom:1px solid var(--line);cursor:pointer}
+.day.today{background:var(--accbg);border-radius:8px;padding-left:8px}
+.day.s .d{color:var(--sun)}
+.d{min-width:64px;font-size:.9rem;color:var(--mute)}
+.r{flex:1}
+.day.done .r{text-decoration:line-through;opacity:.55}
+.bar{height:8px;background:var(--line);border-radius:8px;overflow:hidden;margin-top:6px}
+.bar i{display:block;height:100%;background:var(--acc)}
+.res{margin-top:8px;font-size:.95rem}
+.foot{color:var(--mute);font-size:.8rem;text-align:center;margin-top:28px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1 id="h1">📖 బైబిల్ పఠన పట్టిక</h1>
+  <p class="sub" id="sub">ప్రతి రోజు 3 అధ్యాయాలు · ఆదివారం 5 అధ్యాయాలు</p>
+
+  <div class="row">
+    <select id="year" aria-label="Year"></select>
+    <input type="date" id="pick" aria-label="Pick a date">
+    <button id="todayBtn" class="pri">ఈ రోజు</button>
+    <button id="langBtn">English</button>
+  </div>
+
+  <div id="main" class="card"></div>
+  <div id="progress"></div>
+
+  <h2 id="hMonth">నెలవారీ పట్టిక</h2>
+  <div class="nav"><button id="prev">‹</button><b id="mtitle"></b><button id="next">›</button></div>
+  <div id="list"></div>
+
+  <h2 id="hFind">గ్రంథం వెతకండి</h2>
+  <div class="row"><select id="book"></select><input id="chap" type="number" min="1" placeholder="Chapter (optional)" style="width:170px"></div>
+  <div id="found" class="res"></div>
+
+  <p class="foot" id="foot">రోజును తెరవడానికి నొక్కండి · టిక్కులు ఈ పరికరంలోనే సేవ్ అవుతాయి</p>
+</div>
+
+<script>
+const BOOKS=[["Genesis",50],["Exodus",40],["Leviticus",27],["Numbers",36],["Deuteronomy",34],["Joshua",24],["Judges",21],["Ruth",4],["1 Samuel",31],["2 Samuel",24],["1 Kings",22],["2 Kings",25],["1 Chronicles",29],["2 Chronicles",36],["Ezra",10],["Nehemiah",13],["Esther",10],["Job",42],["Psalms",150],["Proverbs",31],["Ecclesiastes",12],["Song of Solomon",8],["Isaiah",66],["Jeremiah",52],["Lamentations",5],["Ezekiel",48],["Daniel",12],["Hosea",14],["Joel",3],["Amos",9],["Obadiah",1],["Jonah",4],["Micah",7],["Nahum",3],["Habakkuk",3],["Zephaniah",3],["Haggai",2],["Zechariah",14],["Malachi",4],["Matthew",28],["Mark",16],["Luke",24],["John",21],["Acts",28],["Romans",16],["1 Corinthians",16],["2 Corinthians",13],["Galatians",6],["Ephesians",6],["Philippians",4],["Colossians",4],["1 Thessalonians",5],["2 Thessalonians",3],["1 Timothy",6],["2 Timothy",4],["Titus",3],["Philemon",1],["Hebrews",13],["James",5],["1 Peter",5],["2 Peter",3],["1 John",5],["2 John",1],["3 John",1],["Jude",1],["Revelation",22]];
+const ALL=[];BOOKS.forEach(([n,c])=>{for(let i=1;i<=c;i++)ALL.push([n,i])});
+const TE=["ఆదికాండము","నిర్గమకాండము","లేవీయకాండము","సంఖ్యాకాండము","ద్వితీయోపదేశకాండము","యెహోషువ","న్యాయాధిపతులు","రూతు","1 సమూయేలు","2 సమూయేలు","1 రాజులు","2 రాజులు","1 దినవృత్తాంతములు","2 దినవృత్తాంతములు","ఎజ్రా","నెహెమ్యా","ఎస్తేరు","యోబు","కీర్తనలు","సామెతలు","ప్రసంగి","పరమగీతము","యెషయా","యిర్మీయా","విలాపవాక్యములు","యెహెజ్కేలు","దానియేలు","హోషేయ","యోవేలు","ఆమోసు","ఓబద్యా","యోనా","మీకా","నహూము","హబక్కూకు","జెఫన్యా","హగ్గయి","జెకర్యా","మలాకీ","మత్తయి","మార్కు","లూకా","యోహాను","అపొస్తలుల కార్యములు","రోమీయులకు","1 కొరింథీయులకు","2 కొరింథీయులకు","గలతీయులకు","ఎఫెసీయులకు","ఫిలిప్పీయులకు","కొలొస్సయులకు","1 థెస్సలొనీకయులకు","2 థెస్సలొనీకయులకు","1 తిమోతికి","2 తిమోతికి","తీతుకు","ఫిలేమోనుకు","హెబ్రీయులకు","యాకోబు","1 పేతురు","2 పేతురు","1 యోహాను","2 యోహాను","3 యోహాను","యూదా","ప్రకటన గ్రంథము"];
+const I={te:{h1:"📖 బైబిల్ పఠన పట్టిక",sub:"ప్రతి రోజు 3 అధ్యాయాలు · ఆదివారం 5 అధ్యాయాలు",today:"ఈ రోజు",other:"English",hm:"నెలవారీ పట్టిక",hf:"గ్రంథం వెతకండి",ph:"అధ్యాయం (ఐచ్ఛికం)",foot:"రోజును తెరవడానికి నొక్కండి · టిక్కులు ఈ పరికరంలోనే సేవ్ అవుతాయి",sun:"ఆదివారం · 5 అధ్యాయాలు",reg:"3 అధ్యాయాలు",mark:"చదివినట్లు గుర్తించండి",none:"ఈ రోజు పఠనం లేదు",fin:"ఈ సంవత్సరం బైబిల్ ముందుగానే పూర్తయింది.",out:"ఈ తేదీ పట్టికలో లేదు.",prog:(y,d,t)=>`${y} పురోగతి: ${t} రోజులలో ${d} రోజులు చదివారు`,nomonth:"ఈ నెలలో పఠనాలు లేవు.",nf:y=>`${y} పట్టికలో కనబడలేదు.`,fc:(b,c,l)=>`${b} ${c} ను <b>${l}</b> తేదీలలో చదువుతారు.`,fb:(b,f,l)=>`${b} — <b>${f}</b> నుండి <b>${l}</b> వరకు (<a href="#" id="go">ప్రారంభానికి వెళ్లండి</a>).`,mon:["జనవరి","ఫిబ్రవరి","మార్చి","ఏప్రిల్","మే","జూన్","జూలై","ఆగస్టు","సెప్టెంబర్","అక్టోబర్","నవంబర్","డిసెంబర్"],days:["ఆది","సోమ","మంగళ","బుధ","గురు","శుక్ర","శని"]},
+en:{h1:"📖 Bible Reading Schedule",sub:"3 chapters every day · 5 chapters on Sundays",today:"Today",other:"తెలుగు",hm:"Monthly view",hf:"Find a book",ph:"Chapter (optional)",foot:"Tap a day to open it · Ticks are saved on this device only",sun:"Sunday · 5 chapters",reg:"3 chapters",mark:"Mark as read",none:"No reading scheduled",fin:"The Bible was completed earlier this year.",out:"This date is outside the schedule.",prog:(y,d,t)=>`${y} progress: ${d} of ${t} days read`,nomonth:"No readings this month.",nf:y=>`Not found in the ${y} schedule.`,fc:(b,c,l)=>`${b} ${c} is read on <b>${l}</b>.`,fb:(b,f,l)=>`${b} runs from <b>${f}</b> to <b>${l}</b> (<a href="#" id="go">go to start</a>).`,mon:["January","February","March","April","May","June","July","August","September","October","November","December"],days:["Sun","Mon","Tue","Wed","Thu","Fri","Sat"]}};
+let lang="te";try{lang=localStorage.getItem("brs-lang")||"te"}catch(e){}
+if(!I[lang])lang="te";
+let L=I[lang],MON=L.mon,DAYS=L.days;
+function bn(n){return lang==="te"?TE[BOOKS.findIndex(b=>b[0]===n)]:n}
+function setLang(l){lang=l;try{localStorage.setItem("brs-lang",l)}catch(e){}
+  L=I[l];MON=L.mon;DAYS=L.days;schedCache={};document.documentElement.lang=l==='te'?'te':'en';
+  $("h1").textContent=L.h1;$("sub").textContent=L.sub;$("todayBtn").textContent=L.today;$("langBtn").textContent=L.other;
+  $("hMonth").textContent=L.hm;$("hFind").textContent=L.hf;$("chap").placeholder=L.ph;$("foot").textContent=L.foot;
+  const sel=$("book"),v=sel.value;sel.innerHTML="";
+  BOOKS.forEach(([n])=>{const o=document.createElement("option");o.value=n;o.textContent=bn(n);sel.appendChild(o)});
+  if(v)sel.value=v}
+const $=id=>document.getElementById(id);
+const pad=n=>String(n).padStart(2,"0");
+const key=d=>d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate());
+
+function fmt(chs){const out=[];chs.forEach(([b,c])=>{const l=out[out.length-1];if(l&&l.b===b&&l.e===c-1)l.e=c;else out.push({b,s:c,e:c})});
+  return out.map(o=>o.s===o.e?bn(o.b)+" "+o.s:bn(o.b)+" "+o.s+"–"+o.e);}
+
+let schedCache={};
+function sched(year){
+  if(schedCache[year])return schedCache[year];
+  const map={};let i=0;const d=new Date(year,0,1);
+  while(i<ALL.length){
+    if(d.getFullYear()!==year)break;
+    const n=d.getDay()===0?5:3;const chs=ALL.slice(i,i+n);i+=chs.length;
+    map[key(d)]={date:new Date(d),chs,lines:fmt(chs),sun:d.getDay()===0,from:i-chs.length};
+    d.setDate(d.getDate()+1);
+  }
+  return schedCache[year]={map,done:i>=ALL.length,read:i};
+}
+
+function store(){try{return JSON.parse(localStorage.getItem("brs")||"{}")}catch(e){return {}}}
+function save(o){try{localStorage.setItem("brs",JSON.stringify(o))}catch(e){}}
+let ticks=store();
+
+let cur=new Date();cur.setHours(0,0,0,0);
+let view=new Date(cur.getFullYear(),cur.getMonth(),1);
+const now=new Date();
+let year=now.getMonth()===11&&now.getDate()>=15?now.getFullYear()+1:now.getFullYear();
+if(year!==cur.getFullYear()){cur=new Date(year,0,1);view=new Date(year,0,1);}
+
+(function init(){
+  const y0=now.getFullYear();
+  for(let y=y0;y<=y0+4;y++){const o=document.createElement("option");o.value=y;o.textContent=y;$("year").appendChild(o)}
+  $("year").value=year;
+  setLang(lang);
+  $("langBtn").onclick=()=>{setLang(lang==="te"?"en":"te");render()};
+  $("year").onchange=e=>{year=+e.target.value;cur=new Date(year,0,1);view=new Date(year,0,1);render()};
+  $("pick").onchange=e=>{if(!e.target.value)return;const[p,q,r]=e.target.value.split("-").map(Number);cur=new Date(p,q-1,r);year=p;if(![...$("year").options].some(o=>+o.value===p)){const o=document.createElement("option");o.value=p;o.textContent=p;$("year").appendChild(o)}$("year").value=p;view=new Date(p,q-1,1);render()};
+  $("todayBtn").onclick=()=>{const t=new Date();t.setHours(0,0,0,0);cur=t;year=t.getFullYear();$("year").value=year;view=new Date(year,t.getMonth(),1);render()};
+  $("prev").onclick=()=>{view=new Date(view.getFullYear(),view.getMonth()-1,1);year=view.getFullYear();$("year").value=year;render()};
+  $("next").onclick=()=>{view=new Date(view.getFullYear(),view.getMonth()+1,1);year=view.getFullYear();$("year").value=year;render()};
+  $("book").onchange=find;$("chap").oninput=find;
+  render();
+})();
+
+function toggle(k){ticks[k]=!ticks[k];if(!ticks[k])delete ticks[k];save(ticks);render()}
+function open(k){const[p,q,r]=k.split("-").map(Number);cur=new Date(p,q-1,r);render();window.scrollTo({top:0,behavior:"smooth"})}
+
+function render(){
+  const s=sched(cur.getFullYear());const k=key(cur);const e=s.map[k];
+  const dl=`${DAYS[cur.getDay()]}, ${cur.getDate()} ${MON[cur.getMonth()]} ${cur.getFullYear()}`;
+  const m=$("main");
+  $("pick").value=k;
+  if(e){
+    m.className="card"+(e.sun?" sun":"");
+    m.innerHTML=`<div class="date">${dl}<span class="tag">${e.sun?L.sun:L.reg}</span></div>
+    <div class="big">${e.lines.map(l=>`<div>${l}</div>`).join("")}</div>
+    <label class="chk"><input type="checkbox" ${ticks[k]?"checked":""}> ${L.mark}</label>`;
+    m.querySelector("input").onchange=()=>toggle(k);
+  }else{
+    m.className="card";
+    m.innerHTML=`<div class="date">${dl}</div><div class="big">${L.none}</div><div class="date">${s.done?L.fin:L.out}</div>`;
+  }
+  const total=Object.keys(s.map).length;
+  const done=Object.keys(s.map).filter(x=>ticks[x]).length;
+  $("progress").innerHTML=`<div class="date">${L.prog(cur.getFullYear(),done,total)}</div><div class="bar"><i style="width:${total?done/total*100:0}%"></i></div>`;
+  $("mtitle").textContent=MON[view.getMonth()]+" "+view.getFullYear();
+  const vs=sched(view.getFullYear());let h="";
+  const dim=new Date(view.getFullYear(),view.getMonth()+1,0).getDate();
+  const td=new Date();td.setHours(0,0,0,0);
+  for(let d=1;d<=dim;d++){
+    const dt=new Date(view.getFullYear(),view.getMonth(),d);const kk=key(dt);const x=vs.map[kk];
+    if(!x)continue;
+    h+=`<div class="day${x.sun?" s":""}${kk===key(td)?" today":""}${ticks[kk]?" done":""}" data-k="${kk}"><div class="d">${DAYS[dt.getDay()]} ${d}</div><div class="r">${x.lines.join("; ")}</div></div>`;
+  }
+  $("list").innerHTML=h||`<div class="date">${L.nomonth}</div>`;
+  $("list").querySelectorAll(".day").forEach(el=>el.onclick=()=>open(el.dataset.k));
+  find();
+}
+
+function find(){
+  const b=$("book").value,c=+$("chap").value;const s=sched(year);const hits=[];
+  for(const k in s.map){const e=s.map[k];
+    if(e.chs.some(([bb,cc])=>bb===b&&(!c||cc===c)))hits.push(k)}
+  if(!hits.length){$("found").textContent=L.nf(year);return}
+  const f=hits[0],l=hits[hits.length-1];
+  const nm=k=>{const[p,q,r]=k.split("-").map(Number);return r+" "+MON[q-1]};
+  $("found").innerHTML=c?L.fc(bn(b),c,hits.map(nm).join(", ")):L.fb(bn(b),nm(f),nm(l));
+  const g=$("go");if(g)g.onclick=ev=>{ev.preventDefault();open(f)};
+}
+</script>
+</body>
+</html>
